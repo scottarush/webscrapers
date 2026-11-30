@@ -108,6 +108,7 @@ def _publish(settings, feed, items):
         feed.max_items,
         feed.fulltext,
         settings.summary_chars,
+        settings.language,
     )
     atom = render_atom(
         items,
@@ -116,6 +117,7 @@ def _publish(settings, feed, items):
         f"{settings.base_url}/chinatimes/{feed.slug}.atom.xml",
         settings.contact,
         feed.max_items,
+        settings.language,
     )
     atomic_write(out / f"{feed.slug}.xml", rss)
     atomic_write(out / f"{feed.slug}.atom.xml", atom)

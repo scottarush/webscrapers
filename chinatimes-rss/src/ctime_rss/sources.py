@@ -105,7 +105,7 @@ def run_feed(
             store.put_doc(url, result.etag, result.last_modified, result.content)
             for it in parse_body(result.content, result.charset, feed, fetched_at):
                 if it.url not in {x.url for x in items}:  # pages can overlap when the
-                    items.append(it)                      # site reorders mid-walk
+                    items.append(it)  # site reorders mid-walk
         res.ok = True
     except PermissionError as exc:  # robots disallowed at fetch time
         compliance.record("disallowed_skip", str(exc), f"feed {feed.slug}")
@@ -147,6 +147,7 @@ def publish_feed(settings: Settings, feed: FeedConfig, items: list[Item]) -> tup
         feed.max_items,
         feed.fulltext,
         settings.summary_chars,
+        settings.language,
     )
     atom = render_atom(
         items,
@@ -155,6 +156,7 @@ def publish_feed(settings: Settings, feed: FeedConfig, items: list[Item]) -> tup
         f"{settings.base_url}/chinatimes/{feed.slug}.atom.xml",
         settings.contact,
         feed.max_items,
+        settings.language,
     )
     atomic_write(rss_path, rss)
     atomic_write(atom_path, atom)

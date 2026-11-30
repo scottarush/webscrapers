@@ -1,8 +1,10 @@
 # chinatimes-rss (ctime-rss)
 
-Self-hosted RSS 2.0 + Atom publisher for 中國時報 (chinatimes.com), written by
+Self-hosted RSS 2.0 + Atom publisher for 中国时报 (chinatimes.com), written by
 the `chinatimes-rss` brief. Runs on **aiserver** as a systemd timer, publishes
-static XML under `https://aiserver.lan/feeds/chinatimes/`.
+static XML at `http://100.111.235.2:8080/feeds/chinatimes/` (see
+`docs/DEPLOYMENT.md` for the real topology). Published feeds are
+**Simplified Chinese** (`language: zh-Hans`).
 
 ## Why this path
 
@@ -18,21 +20,48 @@ So `sources.yaml` declares `kind: html` feeds with YAML selectors. The RSS and
 JSON parsers exist and are tested — if the site ever publishes feeds again,
 adding a section or switching a source to `kind: rss` is a YAML edit only.
 
+### Simplified Chinese via /cn/ (probed 2026-11-30)
+
+Feeds previously carried Traditional text; they now read the site's own
+Simplified section, `https://www.chinatimes.com/cn/…`, directly (**no local
+conversion, no extra requests**). Probe of all 8 sections: every `/cn/<same
+path>` listing returned `200` with the same markup (`div.articlebox-compact`
+et al. find 20 items/page), the text is Simplified **in the server HTML**
+(pages carry `hreflang="zh-Hans"` alternates; no JS conversion involved), and
+item links point at `/cn/…` article URLs. `robots.txt` (checked 2026-11-30)
+has no `/cn` rule for our UA — only the same two `Disallow` lines under
+`User-agent: *`. Feed titles, the byline (中时新闻网) and generated strings
+(truncation suffix, attribution) are Simplified too; the `language` key in
+`sources.yaml` drives `<language>` (RSS) / `xml:lang` (Atom) / item `lang`.
+
 ## Feed URLs (once deployed)
 
 | slug | RSS | Atom |
 |---|---|---|
-| realtime 即時 | `/feeds/chinatimes/realtime.xml` | `realtime.atom.xml` |
-| focal 重點聞 | `focal.xml` | `focal.atom.xml` |
-| china 兩岸 | `china.xml` | `china.atom.xml` |
-| world 國際 | `world.xml` | `world.atom.xml` |
-| money 財經 | `money.xml` | `money.atom.xml` |
-| sports 體育 | `sports.xml` | `sports.atom.xml` |
-| showbiz 娛樂 | `showbiz.xml` | `showbiz.atom.xml` |
-| opinion 言論 | `opinion.xml` | `opinion.atom.xml` |
+| realtime 即时 | `/feeds/chinatimes/realtime.xml` | `realtime.atom.xml` |
+| focal 重点闻 | `focal.xml` | `focal.atom.xml` |
+| china 两岸 | `china.xml` | `china.atom.xml` |
+| world 国际 | `world.xml` | `world.atom.xml` |
+| money 财经 | `money.xml` | `money.atom.xml` |
+| sports 体育 | `sports.xml` | `sports.atom.xml` |
+| showbiz 娱乐 | `showbiz.xml` | `showbiz.atom.xml` |
+| opinion 言论 | `opinion.xml` | `opinion.atom.xml` |
 | all 全部 | `all.xml` | `all.atom.xml` |
 
+Same slugs and file names as the Traditional feeds they replace; item links
+now point at `https://www.chinatimes.com/cn/…` article pages.
+
 ## Setup (aiserver)
+
+**The live deployment is documented in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md)**
+— user-systemd timer running from `~/projects/webscrapers/chinatimes-rss`
+(mutagen-mirrored from this workstation), runtime config in `~/server-config`
+(`sources.yaml` symlinks to the repo's), output staged to `~/public/feeds` and
+rsynced to `/srv/feeds/chinatimes` by a second timer, served by nginx on
+`:8080`. The sections below describe the original brief's design
+(`/opt/ctime-rss`, dedicated `ctime-rss` user, `/var/lib/ctime-rss`,
+`deploy/systemd/` + `deploy/nginx/` units) which was **never deployed**; the
+repo files are kept for a hypothetical fresh root-owned install.
 
 ```bash
 sudo useradd -r -s /usr/sbin/nologin ctime-rss
@@ -55,18 +84,22 @@ nginx (existing LAN server block): include `deploy/nginx/feeds.conf`.
 
 ## Ops runbook
 
-- **Force a run:** `sudo systemctl start ctime-rss.service`
-- **Logs:** `journalctl -u ctime-rss -n 40 --no-pager` or
-  `/var/log/ctime-rss/ctime-rss.log` (rotated 1 MB × 3, never response bodies).
-- **Health table:** `sudo -u ctime-rss /opt/ctime-rss/.venv/bin/ctime-rss \
-   --config-dir /opt/ctime-rss/config doctor`
+Live paths (`~/server-config`, user units) — full details in
+[`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md). On aiserver as `scott`:
+
+- **Force a run:** `systemctl --user start ctime-rss.service`
+- **Publish to /srv/feeds now:** rerun the sync rsync
+  (`rsync -a --delete --chmod=F0644,D0755 ~/public/feeds/chinatimes/ /srv/feeds/chinatimes/`)
+  or wait for `ctime-rss-sync.timer` (≤10 min).
+- **Logs:** `journalctl --user -u ctime-rss -n 40 --no-pager` or
+  `~/.local/log/ctime-rss/ctime-rss.log` (rotated 1 MB × 3, never response bodies).
+- **Health table:** `cd ~/projects/webscrapers/chinatimes-rss &&
+  .venv/bin/ctime-rss --config-dir ~/server-config doctor`
 - **Probe sources on demand:** same path, `discover` subcommand.
-- **Add a section:** copy a feed block in `config/sources.yaml`, set `slug`,
-  `title`, `site_url`, `url`, run `make check`, restart timer. **Never a code edit.**
-- **Fix a broken selector:** site changed markup → update `html:` selectors in
-  `sources.yaml` (all selectors live there), run `make check`,
-  `systemctl start ctime-rss.service`. Confirm with `doctor`.
-- **Reset state:** `rm -f /var/lib/ctime-rss/state.db /var/lib/ctime-rss/status.json`
+- **Add a section / fix a selector:** edit `config/sources.yaml` (all selectors
+  live there; it is the live config via symlink), run `make check` locally,
+  let mutagen sync, force a run, confirm with `doctor`. **Never a code edit.**
+- **Reset state:** `rm -rf ~/.local/state/ctime-rss/{state.db,status.json,doccache}`
   then force a run. First-run flood is bounded: `<pubDate>` always comes from
   the source, `first_seen` is tracked separately in sqlite.
 
@@ -80,7 +113,8 @@ nginx (existing LAN server block): include `deploy/nginx/feeds.conf`.
 - 400 KB hard cap per response (aborts above).
 - robots.txt fetched once per 6 h with the real UA; every used path's
   allow/disallow decision is logged; disallowed paths are skipped and recorded
-  in `/var/lib/ctime-rss/state/compliance.json` and surfaced by `doctor`.
+  in `state_dir/compliance.json` (`~/.local/state/ctime-rss`) and surfaced by
+  `doctor`.
 - Content: title/link/timestamp/images + ≤ 1500 chars of text per item, source
   link and attribution on every item. No paywall/login/DRM touching.
 

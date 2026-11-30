@@ -5,10 +5,17 @@
 # Path taken: server-rendered HTML listings (kind: html). Section pages are static,
 # paginate with ?page=N, and robots.txt (User-agent: *; only Disallow /cdn-cgi/rum
 # and /ads/) allows every listing path used here.
+#
+# Simplified switch (2026-11-30): China Times publishes Simplified listings under
+# /cn/ (hreflang="zh-Hans" alternates of the /zh-Hant/ pages). All 8 sections probed:
+# HTTP 200, same markup/selectors, Simplified text in the SERVER HTML (not JS-converted),
+# item links point at /cn/... article URLs. robots.txt (User-agent: *) has no /cn rule
+# for our UA. So every section now reads /cn/ directly; feeds are fully Simplified.
 
 base_url: http://100.111.235.2:8080/feeds
 user_agent: "ChinaTimesRSS/1.0 (+https://aiserver.lan/feeds/README; contact: abuse@aiserver.lan)"
 contact: abuse@aiserver.lan
+language: zh-Hans   # published feed language (RSS <language>, Atom xml:lang, item lang)
 
 politeness:
   rps_per_host: 1
@@ -17,10 +24,11 @@ politeness:
   max_requests_per_run: 40   # 8 sections x (2 pages + margin) + 1 robots
   robots_cache_h: 6
 
-# Shared HTML shape of every chinatimes listing page (verified 2026-10-16):
-#   div.articlebox-compact  >  h3.title > a          (title + relative href)
+# Shared HTML shape of every chinatimes listing page, /cn/ included
+# (verified 2026-10-16 /cn/ re-verified 2026-11-30):
+#   div.articlebox-compact  >  h3.title > a          (title + /cn/... relative href)
 #                              time[datetime]        "YYYY-MM-DD HH:MM" site tz (Asia/Taipei)
-#                              p.intro               summary text
+#                              p.intro               summary text (Simplified under /cn/)
 #                              img.photo[src]        absolute URL (data-src fallback kept)
 defaults: &listing
   kind: html
@@ -28,7 +36,7 @@ defaults: &listing
   encoding: utf-8
   pages: 2
   max_items: 200
-  author: 中時新聞網          # site-wide byline; listing pages carry no per-item author
+  author: 中时新闻网          # site-wide byline on /cn/ pages; listing carries no per-item author
   html:
     item: div.articlebox-compact
     title: h3.title a
@@ -45,56 +53,56 @@ defaults: &listing
 feeds:
   - slug: realtime
     <<: *listing
-    title: "中國時報 – 即時新聞"
-    site_url: https://www.chinatimes.com/realtimenews/
-    url: https://www.chinatimes.com/realtimenews/
+    title: "中国时报 – 即时新闻"
+    site_url: https://www.chinatimes.com/cn/realtimenews/
+    url: https://www.chinatimes.com/cn/realtimenews/
 
   - slug: focal
     <<: *listing
-    title: "中國時報 – 重點聞"
-    site_url: https://www.chinatimes.com/money/focus/
-    url: https://www.chinatimes.com/money/focus/   # /focal/ is 404; money/focus verified 200
+    title: "中国时报 – 重点闻"
+    site_url: https://www.chinatimes.com/cn/money/focus/
+    url: https://www.chinatimes.com/cn/money/focus/   # /cn/focal/ 404; cn/money/focus verified 200
 
   - slug: china
     <<: *listing
-    title: "中國時報 – 兩岸"
-    site_url: https://www.chinatimes.com/chinese/total/
-    url: https://www.chinatimes.com/chinese/total/
+    title: "中国时报 – 两岸"
+    site_url: https://www.chinatimes.com/cn/chinese/total/
+    url: https://www.chinatimes.com/cn/chinese/total/
 
   - slug: world
     <<: *listing
-    title: "中國時報 – 國際"
-    site_url: https://www.chinatimes.com/world/total/
-    url: https://www.chinatimes.com/world/total/
+    title: "中国时报 – 国际"
+    site_url: https://www.chinatimes.com/cn/world/total/
+    url: https://www.chinatimes.com/cn/world/total/
 
   - slug: money
     <<: *listing
-    title: "中國時報 – 財經"
-    site_url: https://www.chinatimes.com/money/total/
-    url: https://www.chinatimes.com/money/total/
+    title: "中国时报 – 财经"
+    site_url: https://www.chinatimes.com/cn/money/total/
+    url: https://www.chinatimes.com/cn/money/total/
 
   - slug: sports
     <<: *listing
-    title: "中國時報 – 體育"
-    site_url: https://www.chinatimes.com/sports/total/
-    url: https://www.chinatimes.com/sports/total/
+    title: "中国时报 – 体育"
+    site_url: https://www.chinatimes.com/cn/sports/total/
+    url: https://www.chinatimes.com/cn/sports/total/
 
   - slug: showbiz
     <<: *listing
-    title: "中國時報 – 娛樂"
-    site_url: https://www.chinatimes.com/star/total/
-    url: https://www.chinatimes.com/star/total/
+    title: "中国时报 – 娱乐"
+    site_url: https://www.chinatimes.com/cn/star/total/
+    url: https://www.chinatimes.com/cn/star/total/
 
   - slug: opinion
     <<: *listing
-    title: "中國時報 – 言論"
-    site_url: https://www.chinatimes.com/opinion/total/
-    url: https://www.chinatimes.com/opinion/total/
+    title: "中国时报 – 言论"
+    site_url: https://www.chinatimes.com/cn/opinion/total/
+    url: https://www.chinatimes.com/cn/opinion/total/
     pages: 1
 
   - slug: all
     kind: rss
-    title: "中國時報 – 全部"
-    site_url: https://www.chinatimes.com/
+    title: "中国时报 – 全部"
+    site_url: https://www.chinatimes.com/cn/
     merge_of: [realtime, focal, china, world, money, sports, showbiz, opinion]
     enabled: true

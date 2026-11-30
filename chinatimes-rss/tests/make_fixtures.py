@@ -78,6 +78,26 @@ track = page(
 b5 = page([BOX.format(**i) for i in items[:2]]).replace("<meta charset='utf-8'>", "")
 (FX / "realtime.big5.html").write_bytes(b5.encode("big5"))
 
+# Simplified /cn/ listing (probe 2026-11-30: same markup, /cn/... hrefs, Simplified text)
+CN_BOX = BOX.replace('href="/realtimenews/', 'href="/cn/realtimenews/')
+cn_items = [
+    {
+        "id": "20261130000001",
+        "title": "简化标题一",
+        "date": "2026-11-30 12:00",
+        "img": "<img src='https://images.chinatimes.com/cn-a.jpg' class='photo'>",
+        "summary": "第一段简体摘要。",
+    },
+    {
+        "id": "20261130000002",
+        "title": "简化标题二",
+        "date": "2026-11-30 11:30",
+        "img": "",
+        "summary": "第二段简体摘要，经济、国际与运动议题。",
+    },
+]
+(FX / "cn.html").write_text(page([CN_BOX.format(**i) for i in cn_items]), encoding="utf-8")
+
 # RSS with CDATA and a missing pubDate
 (FX / "realtime.rss.xml").write_text(
     """<?xml version="1.0" encoding="UTF-8"?>

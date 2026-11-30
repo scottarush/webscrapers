@@ -19,4 +19,4 @@ class Item:
     published: datetime | None = None
     site_section: str = ""
     images: list[str] = field(default_factory=list)
-    lang: str = "zh-Hant"
+    lang: str = "zh-Hant"  # set from the feed's configured language at parse time

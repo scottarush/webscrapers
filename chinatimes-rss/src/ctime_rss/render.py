@@ -45,6 +45,7 @@ def render_rss(
     max_items: int,
     fulltext: bool,
     summary_chars: int,
+    language: str = "zh-Hant",
 ) -> bytes:
     items = sorted(
         items, key=lambda i: i.published or datetime.min.replace(tzinfo=UTC), reverse=True
@@ -59,7 +60,7 @@ def render_rss(
         f"<title>{escape(title)}</title>",
         f"<link>{escape(site_url)}</link>",
         f"<description>{escape(title)}</description>",
-        "<language>zh-Hant</language>",
+        f"<language>{escape(language)}</language>",
         f"<managingEditor>{escape(contact)}</managingEditor>",
         f"<webMaster>{escape(contact)}</webMaster>",
         f"<lastBuildDate>{_rfc822(build)}</lastBuildDate>",
@@ -79,7 +80,7 @@ def render_rss(
         lines.append(f"    <description>{escape(desc)}</description>")
         if fulltext and i.summary:
             body, _ = _cap(i.summary, 1500)
-            inner = escape(f"{body}\n\n來源：{i.url}")
+            inner = escape(f"{body}\n\n来源：{i.url}")
             lines.append(f"    <content:encoded><![CDATA[{inner}]]></content:encoded>")
         for img in i.images[:1]:
             lines.append(f'    <media:content url="{escape(img)}" medium="image"/>')
@@ -89,7 +90,13 @@ def render_rss(
 
 
 def render_atom(
-    items: list[Item], title: str, site_url: str, self_url: str, contact: str, max_items: int
+    items: list[Item],
+    title: str,
+    site_url: str,
+    self_url: str,
+    contact: str,
+    max_items: int,
+    language: str = "zh-Hant",
 ) -> bytes:
     items = sorted(
         items, key=lambda i: i.published or datetime.min.replace(tzinfo=UTC), reverse=True
@@ -97,7 +104,7 @@ def render_atom(
     build = max((i.published for i in items if i.published), default=datetime.now(UTC))
     lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
-        '<feed xmlns="http://www.w3.org/2005/Atom">',
+        f'<feed xmlns="http://www.w3.org/2005/Atom" xml:lang="{escape(language)}">',
         f"<title>{escape(title)}</title>",
         f'<link rel="alternate" href="{escape(site_url)}"/>',
         f'<link rel="self" href="{escape(self_url)}"/>',

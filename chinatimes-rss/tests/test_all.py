@@ -311,7 +311,78 @@ def test_exact_1500_char_truncation():
     root = ET.fromstring(xml)
     d = root.find("channel/item/description").text
     assert len(d) == 1500
-    assert d.endswith("…（全文見原文）")
+    assert d.endswith("…（全文见原文）")
+
+
+# ------------------------------------------------------- simplified / cn/ ----
+def cn_feed(**over) -> FeedConfig:
+    return html_feed(
+        site_url="https://www.chinatimes.com/cn/realtimenews/",
+        url="https://www.chinatimes.com/cn/realtimenews/",
+        author="中时新闻网",
+        **over,
+    )
+
+
+def test_cn_fixture_is_simplified_with_cn_links():
+    raw = (FX / "cn.html").read_bytes()
+    items = parse_body(raw, "utf-8", cn_feed(), FETCHED)
+    assert len(items) == 2
+    assert items[0].title == "简化标题一"
+    assert "经济、国际与运动" in items[1].summary
+    assert items[0].url == "https://www.chinatimes.com/cn/realtimenews/20261130000001-260407"
+    assert items[0].images == ["https://images.chinatimes.com/cn-a.jpg"]
+
+
+# ------------------------------------------------------------ language tag ----
+def _one_item() -> list[Item]:
+    return [
+        Item(
+            guid="https://x/1",
+            url="https://x/1",
+            title="标题",
+            published=datetime(2026, 10, 16, 10, 0, tzinfo=TAIPEI),
+        )
+    ]
+
+
+def test_rss_language_is_configurable():
+    xml = render_rss(_one_item(), "T", "https://x/", "https://x/f.xml", "c@x", 200, False, 1500)
+    assert b"<language>zh-Hant</language>" in xml  # default unchanged
+    xml = render_rss(
+        _one_item(), "T", "https://x/", "https://x/f.xml", "c@x", 200, False, 1500, "zh-Hans"
+    )
+    assert b"<language>zh-Hans</language>" in xml
+
+
+def test_atom_carries_xml_lang():
+    atom = render_atom(_one_item(), "T", "https://x/", "https://x/f.atom.xml", "c@x", 200)
+    assert b'xml:lang="zh-Hant"' in atom
+    atom = render_atom(
+        _one_item(), "T", "https://x/", "https://x/f.atom.xml", "c@x", 200, "zh-Hans"
+    )
+    assert b'xml:lang="zh-Hans"' in atom
+
+
+def test_items_inherit_feed_language():
+    raw = (FX / "cn.html").read_bytes()
+    items = parse_body(raw, "utf-8", cn_feed(lang="zh-Hans"), FETCHED)
+    assert all(i.lang == "zh-Hans" for i in items)
+    items = parse_body(raw, "utf-8", cn_feed(), FETCHED)
+    assert all(i.lang == "zh-Hant" for i in items)  # dataclass default
+
+
+def test_live_config_declares_zh_hans_and_cn_urls():
+    st = load_settings(ROOT / "config" / "sources.yaml", ROOT / "config" / "settings.yaml")
+    assert st.language == "zh-Hans"
+    for f in st.feeds:
+        assert f.lang == "zh-Hans"
+        if f.url:
+            assert "/cn/" in f.url
+        assert "/cn/" in f.site_url
+    realtime = st.feed("realtime")
+    assert realtime.url == "https://www.chinatimes.com/cn/realtimenews/"
+    assert realtime.title == "中国时报 – 即时新闻"
 
 
 # ----------------------------------------------------------- storage/pub ----

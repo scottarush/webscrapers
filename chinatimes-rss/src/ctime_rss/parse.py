@@ -21,7 +21,7 @@ from .models import Item
 log = logging.getLogger("ctime_rss.parse")
 
 TAIPEI = ZoneInfo("Asia/Taipei")
-TRUNC_SUFFIX = "…（全文見原文）"
+TRUNC_SUFFIX = "…（全文见原文）"
 
 
 # ---------------------------------------------------------------- encoding ----
@@ -115,12 +115,13 @@ def parse_rss(text: str, feed: FeedConfig, fetched_at: datetime) -> list[Item]:
             Item(
                 guid=link,
                 url=link,
-                title=clean_text(e.get("title") or "(無標題)"),
+                title=clean_text(e.get("title") or "(无标题)"),
                 summary=summary[:1500] + TRUNC_SUFFIX if truncated else summary,
                 content_truncated=truncated,
                 author=clean_text(e.get("author") or feed.author),
                 published=published,
                 site_section=feed.slug,
+                lang=feed.lang,
                 images=[
                     absolutize(link, im["href"])
                     for im in (e.get("media_content") or [])
@@ -177,12 +178,13 @@ def parse_json(raw: bytes, feed: FeedConfig, fetched_at: datetime) -> list[Item]
             Item(
                 guid=link,
                 url=link,
-                title=clean_text(str(_dig(entry, f.get("title", "title")) or "(無標題)")),
+                title=clean_text(str(_dig(entry, f.get("title", "title")) or "(无标题)")),
                 summary=summary[:1500] + TRUNC_SUFFIX if truncated else summary,
                 content_truncated=truncated,
                 author=clean_text(str(_dig(entry, f.get("author", "author")) or "")) or feed.author,
                 published=published,
                 site_section=feed.slug,
+                lang=feed.lang,
                 images=[absolutize(link, str(i)) for i in imgs],
             )
         )
@@ -267,12 +269,13 @@ def parse_html(text: str, feed: FeedConfig, fetched_at: datetime) -> list[Item]:
             Item(
                 guid=link,
                 url=link,
-                title=title or "(無標題)",
+                title=title or "(无标题)",
                 summary=summary[:1500] + TRUNC_SUFFIX if truncated else summary,
                 content_truncated=truncated,
                 author=feed.author,
                 published=published,
                 site_section=feed.slug,
+                lang=feed.lang,
                 images=[image] if image else [],
             )
         )

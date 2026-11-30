@@ -74,6 +74,7 @@ class FeedConfig:
     author: str = ""  # static author attribution when source has none per-item
     merge_of: list[str] = field(default_factory=list)  # combined feed: merge these slugs
     fulltext: bool = False
+    lang: str = "zh-Hant"  # BCP-47 tag stamped on items; set from top-level `language`
 
 
 @dataclass
@@ -103,6 +104,7 @@ class Settings:
     ping_url: str | None
     politeness: Politeness
     feeds: list[FeedConfig]
+    language: str = "zh-Hant"  # published feed language tag (RSS <language> / Atom xml:lang)
 
     def feed(self, slug: str) -> FeedConfig | None:
         return next((f for f in self.feeds if f.slug == slug), None)
@@ -207,6 +209,9 @@ def load_settings(sources_path: Path, settings_path: Path) -> Settings:
     if pol.rps_per_host > 1.0:
         raise ConfigError("politeness.rps_per_host must not exceed 1.0")
     feeds = [_parse_feed(f) for f in src["feeds"]]
+    language = str(src.get("language", "zh-Hant"))
+    for f in feeds:
+        f.lang = language
     slugs = [f.slug for f in feeds]
     if len(slugs) != len(set(slugs)):
         raise ConfigError("duplicate feed slugs")
@@ -227,4 +232,5 @@ def load_settings(sources_path: Path, settings_path: Path) -> Settings:
         ping_url=st.get("ping_url"),
         politeness=pol,
         feeds=feeds,
+        language=language,
     )
